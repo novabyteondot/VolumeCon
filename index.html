@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="">
+  <title>Volume Bot Dashboard</title>
+  <style>
+    :root { color-scheme: dark; --ink:#f3f5ee; --muted:#8c958e; --bg:#0d1110; --panel:#151b18; --panel-2:#1b241f; --line:#2a352e; --lime:#c7f36a; --cyan:#81d9d2; --red:#ff927c; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--ink); background:linear-gradient(135deg,#0d1110 0%,#111a15 52%,#0e1717 100%); font:15px/1.45 Inter, ui-sans-serif, system-ui, sans-serif; }
+    body:before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.16; background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px); background-size:44px 44px; mask-image:linear-gradient(to bottom,#000,transparent 80%); }
+    main { position:relative; width:min(1400px,calc(100% - 36px)); margin:auto; padding:28px 0 60px; }
+    button,input { font:inherit; }
+    button { border:0; border-radius:6px; padding:11px 15px; cursor:pointer; background:var(--lime); color:#18210e; font-weight:800; transition:all 0.2s; }
+    button:hover { filter:brightness(1.08); transform:scale(1.02); } button.secondary { background:transparent; border:1px solid var(--line); color:var(--ink); } button.danger { color:var(--red); }
+    button:disabled { opacity:.5; cursor:wait; transform:none; }
+    .brandbar,.topbar { display:flex; justify-content:space-between; align-items:center; gap:18px; }
+    .brand { display:flex; align-items:center; gap:11px; font-weight:800; letter-spacing:-.02em; font-size:18px; }
+    .mark { display:grid; place-items:center; width:34px; height:34px; border:1px solid #729334; color:var(--lime); background:#243317; border-radius:8px; font-size:18px; }
+    .pill { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); border-radius:999px; padding:6px 10px; color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 12px var(--lime); }
+    .auth { width:min(470px,100%); margin:100px auto 0; padding:34px; background:rgba(21,27,24,.9); border:1px solid var(--line); border-radius:12px; box-shadow:0 22px 80px #0005; }
+    .auth h1 { margin:24px 0 8px; max-width:370px; font:500 clamp(38px,7vw,60px)/.98 Georgia,serif; letter-spacing:-.05em; }
+    .auth p { color:var(--muted); }
+    .tabs { display:flex; gap:18px; border-bottom:1px solid var(--line); margin:26px 0 20px; }
+    .tabs button { padding:0 0 11px; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--muted); background:transparent; }
+    .tabs button.active { border-color:var(--lime); color:var(--ink); }
+    label { display:block; margin:17px 0 7px; color:var(--muted); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
+    input,textarea,select { width:100%; padding:12px 13px; color:var(--ink); background:#0c100e; border:1px solid var(--line); border-radius:6px; outline:none; font:inherit; }
+    textarea { min-height:88px; resize:vertical; font:12px/1.4 ui-monospace,monospace; }
+    input:focus,select:focus { border-color:var(--lime); box-shadow:0 0 0 3px #c7f36a1c; }
+    .status { min-height:22px; color:var(--muted); font-size:13px; } .status.error { color:var(--red); }
+    [hidden] { display:none!important; }
+    .apphead { margin:42px 0 28px; } .apphead h1 { margin:20px 0 6px; font:500 clamp(34px,6vw,64px)/.98 Georgia,serif; letter-spacing:-.055em; } .apphead p { margin:0; color:var(--muted); }
+    .user { display:flex; align-items:center; gap:12px; color:var(--muted); font-size:13px; } .user span { max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .grid { display:grid; grid-template-columns:1.5fr 1fr; gap:16px; } .panel { background:rgba(21,27,24,.9); border:1px solid var(--line); border-radius:10px; padding:22px; } .wide { grid-column:1/-1; }
+    .panelhead { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; margin-bottom:17px; } h2 { margin:0; font-size:17px; letter-spacing:-.02em; } h3 { margin:26px 0 12px; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.09em; }
+    .sub { margin:4px 0 0; color:var(--muted); font-size:13px; }
+    .formgrid { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; } .formgrid .full { grid-column:1/-1; }
+    .actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:17px; } .note { color:var(--muted); font-size:13px; }
+    .metricrow { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .metric { padding:16px; border:1px solid var(--line); background:#111713; border-radius:7px; } .metric b { display:block; margin-top:10px; font-size:26px; color:var(--lime); } .metric span { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.07em; }
+    ul { list-style:none; padding:0; margin:0; } li { border-top:1px solid var(--line); padding:11px 0; font:12px/1.45 ui-monospace,monospace; overflow-wrap:anywhere; } li:first-child { border-top:0; }
+    .tablewrap { overflow:auto; } table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:11px 8px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; } th { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+    hr { border:0; border-top:1px solid var(--line); margin:25px 0; }
+    .wallet-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; margin-top:12px; }
+    .wallet-item { display:flex; align-items:center; gap:8px; padding:12px; background:#0c100e; border:1px solid var(--line); border-radius:6px; cursor:pointer; transition:all 0.2s; }
+    .wallet-item:hover { border-color:var(--cyan); }
+    .wallet-item input { width:18px; height:18px; margin:0; cursor:pointer; }
+    .wallet-item label { margin:0; flex:1; cursor:pointer; display:flex; flex-direction:column; gap:4px; }
+    .wallet-item small { color:var(--muted); font-size:11px; }
+    .wallet-item.selected { border-color:var(--lime); background:#1a2a0f; }
+    .status-badge { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; background:rgba(199,243,106,0.1); border:1px solid var(--lime); border-radius:20px; color:var(--lime); font-size:11px; font-weight:bold; }
+    .status-badge.running { background:rgba(199,243,106,0.15); }
+    .status-badge.stopped { background:rgba(142,142,142,0.1); border-color:var(--muted); color:var(--muted); }
+    .pulse { animation:pulse-anim 1.5s infinite; }
+    @keyframes pulse-anim { 0%,100% { opacity:1; } 50% { opacity:0.6; } }
+    @media (max-width:1000px) { .grid { grid-template-columns:1fr; } .wide { grid-column:auto; } .brandbar .pill { display:none; } .formgrid { grid-template-columns:1fr; } .metricrow { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width:600px) { main { width:min(100% - 20px,100%); } .metricrow { grid-template-columns:1fr; } .wallet-grid { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); } }
+  </style>
+</head>
+<body>
+  <main>
+    <div id="auth-view" class="auth">
+      <div class="brandbar"><div class="brand"><span class="mark">📈</span> Volume Bot</div><span class="pill"><i class="dot"></i> pump.fun</span></div>
+      <h1>Launch & Generate Volume</h1>
+      <p>Private workspace for token configuration, wallets, and dry-run activity.</p>
+      <div class="tabs"><button class="active" data-mode="login" type="button">Sign in</button><button data-mode="register" type="button">Create account</button></div>
+      <form id="auth-form"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required><label for="password">Password</label><input id="password" type="password" minlength="12" autocomplete="current-password" required><button id="auth-submit" type="submit" style="margin-top:20px">Sign in</button></form>
+      <p id="auth-status" class="status" role="status"></p>
+    </div>
+
+    <div id="app-view" hidden>
+      <header class="brandbar"><div class="brand"><span class="mark">📈</span> Volume Bot</div><div class="user"><span id="account-email"></span><button id="logout" class="secondary" type="button">Exit</button></div></header>
+      <section class="apphead"><span id="status-indicator" class="pill"><i class="dot" id="status-dot"></i> <span id="status-text">Idle</span></span><h1>Volume Control</h1><p> dashboard</p></section>
+
+      <div class="grid">
+        <!-- Left Column -->
+        <div>
+          <!-- Token Setup -->
+          <section class="panel">
+            <div class="panelhead"><div><h2>Token Setup</h2><p class="sub">Target token configuration</p></div></div>
+            <form id="config-form" class="formgrid">
+              <div class="full">
+                <label for="token-mint">Token Mint Address</label>
+                <input id="token-mint" placeholder="Enter pump.fun token mint" required>
+              </div>
+              <div class="full">
+                <label for="trade-size">Trade Size (SOL)</label>
+                <input id="trade-size" type="number" min="0.3" step="0.01" value="0.3">
+              </div>
+              <div>
+                <label for="frequency">Interval (seconds)</label>
+                <input id="frequency" type="number" min="10" value="300">
+              </div>
+              <div>
+                <label for="min-amount">Minimum Amount (lamports)</label>
+                <input id="min-amount" type="number" min="300000000" value="300000000" readonly>
+              </div>
+              <div>
+                <label for="max-amount">Max Amount</label>
+                <input id="max-amount" type="number" min="300000000" value="500000000">
+              </div>
+              <div class="full actions">
+                <button type="submit">Save Configuration</button>
+                <span id="config-status" class="status" role="status"></span>
+              </div>
+            </form>
+          </section>
+
+          <!-- Wallet Management -->
+          <section class="panel">
+            <div class="panelhead"><div><h2>Wallet Pool</h2><p class="sub">Choose which imported wallets are eligible.</p></div><button id="sync-wallets" class="secondary" type="button">Refresh</button></div>
+            <ul id="wallet-list" style="margin-top:14px">
+              <li class="note">Loading wallets...</li>
+            </ul>
+            <button id="save-wallet-selection" type="button" style="margin-top:16px">Save wallet selection</button>
+            <p id="wallet-status" class="status" role="status"></p>
+          </section>
+
+        </div>
+
+        <!-- Right Column -->
+        <div>
+          <!-- Live Metrics -->
+          <section class="panel">
+            <div class="panelhead"><div><h2>Live Metrics</h2><p class="sub">Current session stats</p></div><span id="run-pill" class="pill">stopped</span></div>
+            <div class="metricrow">
+              <div class="metric">
+                <span>Volume (SOL)</span>
+                <b id="session-vol">0</b>
+              </div>
+              <div class="metric">
+                <span>Trades Sent</span>
+                <b id="trade-count">0</b>
+              </div>
+              <div class="metric">
+                <span>Trades/Min</span>
+                <b id="trades-per-min">0</b>
+              </div>
+              <div class="metric">
+                <span>Avg Trade</span>
+                <b id="avg-size">0</b>
+              </div>
+              <div class="metric">
+                <span>Wallets Active</span>
+                <b id="wallet-count">0</b>
+              </div>
+              <div class="metric">
+                <span>Pool Balance</span>
+                <b id="balance-sol">0</b>
+              </div>
+            </div>
+          </section>
+
+          <!-- Bot Control -->
+          <section class="panel">
+            <div class="panelhead"><div><h2>Bot Status</h2><p class="sub">Automation control</p></div></div>
+            <div style="margin:20px 0;">
+              <div id="run-status" class="status-badge stopped">
+                <span class="dot" id="status-dot-2" style="margin:0;"></span>
+                <span id="status-label">Stopped</span>
+              </div>
+            </div>
+            <div class="actions" style="margin-top:20px;">
+              <button id="start-bot" style="flex:1; background:var(--lime);">▶ Start Bot</button>
+              <button id="stop-bot" class="secondary" style="flex:1;">⏸ Stop</button>
+            </div>
+            <p id="bot-status" class="status" role="status" style="margin-top:12px;"></p>
+          </section>
+
+          <!-- Token Info -->
+          <section class="panel">
+            <div class="panelhead"><div><h2>Target Token</h2><p class="sub">Active configuration</p></div></div>
+            <div style="padding:12px; background:#0c100e; border-radius:6px; border:1px solid var(--line); margin-top:12px;">
+              <strong id="target-token" style="word-break:break-all;">No token selected</strong>
+              <p id="token-name" class="note" style="margin:8px 0 0;">Configure and save token to view details</p>
+              <p id="token-details" class="note" style="margin:8px 0 0;"></p>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Trade History -->
+      <section class="panel wide" style="margin-top:16px;">
+        <div class="panelhead"><div><h2>Trade History</h2><p class="sub">Recent volume transactions</p></div><span id="analytics-updated" class="pill">no activity</span></div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Buy</th>
+                <th>Sell</th>
+                <th>Amount</th>
+                <th>Tx</th>
+              </tr>
+            </thead>
+            <tbody id="trade-list">
+              <tr><td colspan="6" class="note">No trades yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const authView = document.querySelector('#auth-view');
+    const appView = document.querySelector('#app-view');
+    const authForm = document.querySelector('#auth-form');
+    const authStatus = document.querySelector('#auth-status');
+    const configForm = document.querySelector('#config-form');
+    const configStatus = document.querySelector('#config-status');
+    let authMode = 'login';
+    let sessionStartTime = Date.now();
+    let walletSelectionDirty = false;
+    let configDirty = false;
+
+    function showStatus(element, message, error = false) {
+      element.className = error ? 'status error' : 'status';
+      element.textContent = message;
+    }
+
+    function debounce(fn, delay) {
+      let timeout;
+      return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => fn(...args), delay);
+      };
+    }
+
+    async function request(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '',
+          ...(options.headers || {})
+        }
+      });
+      const body = await response.text();
+      let result;
+      try { result = body ? JSON.parse(body) : {}; } catch { result = { error: body || `Request failed (${response.status}).` }; }
+      if (!response.ok) throw new Error(result.error || `Request failed (${response.status}).`);
+      return result;
+    }
+
+    const saveWalletSelection = debounce(async () => {
+      const wallets = Array.from(document.querySelectorAll('.wallet-active'))
+        .map((checkbox) => ({ id: Number(checkbox.dataset.walletId), active: checkbox.checked }));
+      try {
+        await request('/api/wallets/selection', {
+          method: 'POST',
+          body: JSON.stringify({ wallets })
+        });
+        showStatus(document.querySelector('#wallet-status'), '✓ Saved');
+        walletSelectionDirty = false;
+      } catch (error) {
+        showStatus(document.querySelector('#wallet-status'), error.message, true);
+      }
+    }, 1000);
+
+    async function loadWorkspace() {
+      try {
+        const [{ wallets }, { trades }, status, analytics] = await Promise.all([
+          request('/api/wallets'),
+          request('/api/trades'),
+          request('/api/status'),
+          request('/api/analytics')
+        ]);
+
+        // Status
+        const running = status.schedulerRunning;
+        document.querySelector('#status-text').textContent = running ? 'Running' : 'Idle';
+        document.querySelector('#status-indicator').className = running ? 'pill' : 'pill';
+        document.querySelector('#run-pill').textContent = running ? 'running' : 'stopped';
+        document.querySelector('#run-status').className = running ? 'status-badge running' : 'status-badge stopped';
+        document.querySelector('#status-label').textContent = running ? 'Running' : 'Stopped';
+        if (!running) document.querySelector('#status-dot-2').style.background = 'var(--muted)';
+        else document.querySelector('#status-dot-2').className = 'dot pulse';
+
+        // Metrics
+        document.querySelector('#trade-count').textContent = analytics.trade_count;
+        document.querySelector('#session-vol').textContent = (Number(analytics.volume_lamports) / 1000000000).toFixed(2);
+        document.querySelector('#trades-per-min').textContent = ((analytics.trade_count / ((Date.now() - sessionStartTime) / 60000)) || 0).toFixed(1);
+        document.querySelector('#avg-size').textContent = analytics.trade_count > 0 ? (Number(analytics.volume_lamports) / 1000000000 / analytics.trade_count).toFixed(3) : '0';
+        document.querySelector('#wallet-count').textContent = wallets.length;
+        document.querySelector('#balance-sol').textContent = (Number(analytics.balance_lamports) / 1000000000).toFixed(2);
+        document.querySelector('#analytics-updated').textContent = analytics.last_trade_at ? `${analytics.last_trade_at}` : 'no activity';
+
+        // Config
+        const config = status.config;
+        if (!configDirty) {
+          document.querySelector('#token-mint').value = config.token_mint || '';
+          document.querySelector('#frequency').value = config.trade_frequency_seconds || 300;
+          document.querySelector('#min-amount').value = Math.max(Number(config.min_amount_lamports || 300000000), 300000000);
+          document.querySelector('#max-amount').value = Math.max(Number(config.max_amount_lamports || 500000000), 300000000);
+          document.querySelector('#trade-size').value = (Number(config.trade_size_lamports || 300000000) / 1000000000).toFixed(3);
+        }
+        document.querySelector('#target-token').textContent = config.token_mint || 'No token selected';
+        await loadTokenInfo(config.token_mint);
+
+        // Wallet list
+        const currentSelection = new Map(Array.from(document.querySelectorAll('.wallet-active')).map((checkbox) => [Number(checkbox.dataset.walletId), checkbox.checked]));
+        document.querySelector('#wallet-list').innerHTML = wallets.length ? wallets.map(w => {
+          const checked = walletSelectionDirty && currentSelection.has(w.id) ? currentSelection.get(w.id) : Boolean(w.active);
+          return `<li><label style="display:flex;align-items:center;gap:10px;margin:0;text-transform:none;letter-spacing:0"><input class="wallet-active" type="checkbox" data-wallet-id="${w.id}" ${checked ? 'checked' : ''} style="width:18px;height:18px"><span><strong>${w.public_key}</strong><br><span style="color:var(--muted)">${(Number(w.balance_lamports) / 1000000000).toFixed(4)} SOL</span></span></label></li>`;
+        }).join('') : '<li class="note">No wallets imported yet</li>';
+
+        // Trades table
+        document.querySelector('#trade-list').innerHTML = trades.length ? trades.map(t => `
+          <tr>
+            <td>${new Date(t.created_at).toLocaleTimeString()}</td>
+            <td><span style="background:${t.status === 'submitted' ? 'rgba(199,243,106,0.2)' : 'rgba(255,107,107,0.2)'}; padding:3px 8px; border-radius:3px; font-size:11px;">${t.status}</span></td>
+            <td>${t.input_mint.slice(0, 6)}…</td>
+            <td>${t.output_mint.slice(0, 6)}…</td>
+            <td>${t.input_amount}</td>
+            <td>${t.tx_signature ? t.tx_signature.slice(0, 8) + '...' : '—'}</td>
+          </tr>
+        `).join('') : '<tr><td colspan="6" class="note">No trades yet</td></tr>';
+
+      } catch (error) {
+        console.error('Load failed:', error);
+      }
+    }
+
+    async function loadTokenInfo(mint) {
+      const name = document.querySelector('#token-name');
+      const details = document.querySelector('#token-details');
+      if (!mint) {
+        name.textContent = 'Configure and save token to view details';
+        details.textContent = '';
+        return;
+      }
+      try {
+        const token = await request(`/api/token/${encodeURIComponent(mint)}`);
+        name.textContent = token.name ? `${token.name}${token.symbol ? ` (${token.symbol})` : ''}` : 'Token metadata unavailable';
+        details.textContent = `Decimals: ${token.decimals} · Supply: ${token.supply}`;
+      } catch (error) {
+        name.textContent = error.message;
+        details.textContent = '';
+      }
+    }
+
+    async function showApp(user) {
+      authView.hidden = true;
+      appView.hidden = false;
+      document.querySelector('#account-email').textContent = user.email;
+      await loadWorkspace();
+    }
+
+    // Tab switching
+    document.querySelectorAll('[data-mode]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        authMode = tab.dataset.mode;
+        document.querySelectorAll('[data-mode]').forEach(item => item.classList.toggle('active', item === tab));
+        document.querySelector('#auth-submit').textContent = authMode === 'login' ? 'Sign in' : 'Create account';
+        document.querySelector('#password').autocomplete = authMode === 'login' ? 'current-password' : 'new-password';
+      });
+    });
+
+    // Auth
+    authForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      showStatus(authStatus, 'Signing in…');
+      try {
+        const result = await request(`/api/auth/${authMode}`, {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.querySelector('#email').value,
+            password: document.querySelector('#password').value
+          })
+        });
+        await showApp(result.user);
+      } catch (error) {
+        showStatus(authStatus, error.message, true);
+      }
+    });
+
+    // Config
+    configForm.addEventListener('input', () => {
+      configDirty = true;
+    });
+
+    configForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      showStatus(configStatus, 'Saving…');
+      try {
+        const result = await request('/api/config', {
+          method: 'POST',
+          body: JSON.stringify({
+            tokenMint: document.querySelector('#token-mint').value.trim(),
+            tradeFrequencySeconds: Number(document.querySelector('#frequency').value),
+            minAmountLamports: Number(document.querySelector('#min-amount').value),
+            maxAmountLamports: Number(document.querySelector('#max-amount').value),
+            tradeSizeLamports: Math.round(Number(document.querySelector('#trade-size').value) * 1000000000)
+          })
+        });
+        document.querySelector('#target-token').textContent = result.token_mint;
+        await loadTokenInfo(result.token_mint);
+        configDirty = false;
+        showStatus(configStatus, '✓ Configuration saved');
+      } catch (error) {
+        showStatus(configStatus, error.message, true);
+        // Keep the dirty flag true so the user can retry without losing edits.
+      }
+    });
+
+    // Sync wallets
+    document.querySelector('#sync-wallets').addEventListener('click', async () => {
+      try {
+        await request('/api/wallets/sync', { method: 'POST', body: '{}' });
+        await loadWorkspace();
+      } catch (error) {
+        showStatus(document.querySelector('#config-status'), error.message, true);
+      }
+    });
+
+    document.querySelector('#save-wallet-selection').addEventListener('click', async () => {
+      await saveWalletSelection();
+    });
+
+    document.querySelector('#wallet-list').addEventListener('change', (event) => {
+      if (event.target.classList.contains('wallet-active')) {
+        walletSelectionDirty = true;
+        saveWalletSelection();
+      }
+    });
+
+    // Bot control
+    document.querySelector('#start-bot').addEventListener('click', async () => {
+      try {
+        await request('/api/start', { method: 'POST', body: '{}' });
+        sessionStartTime = Date.now();
+        await loadWorkspace();
+        showStatus(document.querySelector('#bot-status'), '✓ Bot started');
+      } catch (error) {
+        showStatus(document.querySelector('#bot-status'), error.message, true);
+      }
+    });
+
+    document.querySelector('#stop-bot').addEventListener('click', async () => {
+      try {
+        await request('/api/stop', { method: 'POST', body: '{}' });
+        await loadWorkspace();
+        showStatus(document.querySelector('#bot-status'), '✓ Bot stopped');
+      } catch (error) {
+        showStatus(document.querySelector('#bot-status'), error.message, true);
+      }
+    });
+
+    // Logout
+    document.querySelector('#logout').addEventListener('click', async () => {
+      await request('/api/auth/logout', { method: 'POST' });
+      authView.hidden = false;
+      appView.hidden = true;
+    });
+
+    // Auto-refresh
+    setInterval(() => {
+      if (!appView.hidden) {
+        loadWorkspace().catch((error) => {
+          console.warn('Auto-refresh failed:', error);
+        });
+      }
+    }, 10000);
+
+    // Initial load
+    request('/api/me').then(({ user }) => showApp(user)).catch(() => {});
+  </script>
+</body>
+</html>
